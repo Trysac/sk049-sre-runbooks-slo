@@ -3,7 +3,9 @@ package io.github.trysac.sre_runbooks_slo
 /**
  * Supported SLI kinds for initialization and validation.
  */
-public enum class SliKind(public val id: String) {
+public enum class SliKind(
+    public val id: String,
+) {
     AVAILABILITY("availability"),
     LATENCY("latency"),
     ;
@@ -21,7 +23,9 @@ public enum class SliKind(public val id: String) {
 /**
  * Output format for validation reports.
  */
-public enum class OutputFormat(public val id: String) {
+public enum class OutputFormat(
+    public val id: String,
+) {
     JSON("json"),
     MD("md"),
     ;

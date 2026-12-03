@@ -31,11 +31,12 @@ class SreRunbooksSloTest {
         val expected = Files.readString(goldenFile)
         assertEquals(expected, generated)
 
-        val report = SloValidator.validate(
-            spec = spec,
-            sourceFile = "slo.yaml",
-            baseDir = fixturesRoot.resolve("valid_999"),
-        )
+        val report =
+            SloValidator.validate(
+                spec = spec,
+                sourceFile = "slo.yaml",
+                baseDir = fixturesRoot.resolve("valid_999"),
+            )
         assertTrue(report.valid, "Expected valid report but got: ${report.findings}")
         assertTrue(report.findings.isEmpty())
     }
@@ -61,9 +62,10 @@ class SreRunbooksSloTest {
         assertFalse(badReport.valid)
         assertTrue(badReport.findings.any { it.ruleId == "SK049-R02" })
 
-        val goodSpec = badSpec.copy(
-            sli = badSpec.sli.copy(total = "sum(rate(http_requests_total{service=\"checkout\"}[5m]))"),
-        )
+        val goodSpec =
+            badSpec.copy(
+                sli = badSpec.sli.copy(total = "sum(rate(http_requests_total{service=\"checkout\"}[5m]))"),
+            )
         val goodReport = SloValidator.validate(goodSpec, "r02-ok.yaml")
         assertFalse(goodReport.findings.any { it.ruleId == "SK049-R02" })
     }
@@ -82,7 +84,9 @@ class SreRunbooksSloTest {
     }
 
     @Test
-    fun `case 4 - missing runbook triggers SK049-R04 and existing runbook passes`(@TempDir tempDir: Path) {
+    fun `case 4 - missing runbook triggers SK049-R04 and existing runbook passes`(
+        @TempDir tempDir: Path,
+    ) {
         val sloFile = fixturesRoot.resolve("valid_999/slo.yaml")
         val targetSlo = tempDir.resolve("slo.yaml")
         Files.copy(sloFile, targetSlo)
@@ -96,10 +100,11 @@ class SreRunbooksSloTest {
             "CheckoutHighErrorBurnRateSlow",
             "CheckoutErrorBudgetBurnTicket",
         )) {
-            val rbRes = SloCli.run(
-                listOf("runbook", "slo.yaml", "--alert", alert, "--out", "runbooks"),
-                tempDir,
-            )
+            val rbRes =
+                SloCli.run(
+                    listOf("runbook", "slo.yaml", "--alert", alert, "--out", "runbooks"),
+                    tempDir,
+                )
             assertEquals(0, rbRes.exitCode)
         }
 
@@ -135,23 +140,26 @@ class SreRunbooksSloTest {
     @Test
     fun `case 8 - runbook without escalation triggers SK049-R07 and full runbook passes`() {
         val validSlo = YamlParser.parseSlo(Files.readString(fixturesRoot.resolve("valid_999/slo.yaml")))
-        val incompleteRunbook = Files.readString(
-            fixturesRoot.resolve("invalid_cases/r07_runbook_no_escalation.md"),
-        )
-        val badReport = SloValidator.validate(
-            spec = validSlo,
-            sourceFile = "slo.yaml",
-            runbookLookup = { incompleteRunbook },
-        )
+        val incompleteRunbook =
+            Files.readString(
+                fixturesRoot.resolve("invalid_cases/r07_runbook_no_escalation.md"),
+            )
+        val badReport =
+            SloValidator.validate(
+                spec = validSlo,
+                sourceFile = "slo.yaml",
+                runbookLookup = { incompleteRunbook },
+            )
         assertFalse(badReport.valid)
         assertTrue(badReport.findings.any { it.ruleId == "SK049-R07" && it.message.contains("escalation") })
 
         val completeRunbook = BurnRateGenerator.generateRunbook(validSlo, "CheckoutHighErrorBurnRateFast")
-        val goodReport = SloValidator.validate(
-            spec = validSlo,
-            sourceFile = "slo.yaml",
-            runbookLookup = { completeRunbook },
-        )
+        val goodReport =
+            SloValidator.validate(
+                spec = validSlo,
+                sourceFile = "slo.yaml",
+                runbookLookup = { completeRunbook },
+            )
         assertTrue(goodReport.valid)
         assertFalse(goodReport.findings.any { it.ruleId == "SK049-R07" })
     }
@@ -178,7 +186,9 @@ class SreRunbooksSloTest {
     }
 
     @Test
-    fun `case 7 - malformed YAML and invalid CLI flags return exit code 2`(@TempDir tempDir: Path) {
+    fun `case 7 - malformed YAML and invalid CLI flags return exit code 2`(
+        @TempDir tempDir: Path,
+    ) {
         val malformed = tempDir.resolve("bad.yaml")
         Files.writeString(malformed, "service: checkout\n\tinvalid_tab: true\n")
         val res = SloCli.run(listOf("validate", "bad.yaml"), tempDir)
@@ -198,14 +208,16 @@ class SreRunbooksSloTest {
     fun `CLI init, rules, runbook and validate in json and md are byte-identical across 2 runs`(
         @TempDir tempDir: Path,
     ) {
-        val init1 = SloCli.run(
-            listOf("init", "--service", "billing-api", "--sli", "latency", "--out", "slo.yaml"),
-            tempDir,
-        )
-        val init2 = SloCli.run(
-            listOf("init", "--service", "billing-api", "--sli", "latency"),
-            tempDir,
-        )
+        val init1 =
+            SloCli.run(
+                listOf("init", "--service", "billing-api", "--sli", "latency", "--out", "slo.yaml"),
+                tempDir,
+            )
+        val init2 =
+            SloCli.run(
+                listOf("init", "--service", "billing-api", "--sli", "latency"),
+                tempDir,
+            )
         assertEquals(0, init1.exitCode)
         assertEquals(init1.stdout, init2.stdout)
 

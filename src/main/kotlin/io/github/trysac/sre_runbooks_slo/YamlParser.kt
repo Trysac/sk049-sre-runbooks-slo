@@ -83,8 +83,9 @@ public object YamlParser {
                         currentAlert[k] = unquote(v)
                     }
                 } else {
-                    val map = currentAlert
-                        ?: throw UsageException("MALFORMED_YAML", "Unexpected list property at line $lineNum")
+                    val map =
+                        currentAlert
+                            ?: throw UsageException("MALFORMED_YAML", "Unexpected list property at line $lineNum")
                     val (k, v) = splitKeyValue(trimmed, lineNum)
                     map[k] = unquote(v)
                 }
@@ -97,20 +98,22 @@ public object YamlParser {
         if (service.isBlank()) {
             throw UsageException("MISSING_SERVICE", "Missing required 'service' field in SLO YAML")
         }
-        val parsedObjective = objectiveRaw?.toDoubleOrNull()
-            ?: throw UsageException("INVALID_OBJECTIVE", "Missing or non-numeric 'objective' field in SLO YAML")
+        val parsedObjective =
+            objectiveRaw?.toDoubleOrNull()
+                ?: throw UsageException("INVALID_OBJECTIVE", "Missing or non-numeric 'objective' field in SLO YAML")
 
         return SloSpec(
             service = service,
             objective = parsedObjective,
             window = window,
             owner = owner,
-            sli = SliQueries(
-                good = good,
-                total = total,
-                goodLine = lineMap["sli.good"] ?: (lineMap["sli"] ?: 1),
-                totalLine = lineMap["sli.total"] ?: (lineMap["sli"] ?: 1),
-            ),
+            sli =
+                SliQueries(
+                    good = good,
+                    total = total,
+                    goodLine = lineMap["sli.good"] ?: (lineMap["sli"] ?: 1),
+                    totalLine = lineMap["sli.total"] ?: (lineMap["sli"] ?: 1),
+                ),
             runbookDir = runbookDir,
             alerts = alerts.toList(),
             lines = lineMap.toMap(),
@@ -158,7 +161,10 @@ public object YamlParser {
         return line
     }
 
-    private fun splitKeyValue(trimmed: String, lineNum: Int): Pair<String, String> {
+    private fun splitKeyValue(
+        trimmed: String,
+        lineNum: Int,
+    ): Pair<String, String> {
         val colonIdx = trimmed.indexOf(':')
         if (colonIdx <= 0) {
             throw UsageException("MALFORMED_YAML", "Expected 'key: value' at line $lineNum")

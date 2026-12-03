@@ -24,7 +24,10 @@ public object SloCli {
     /**
      * Runs `sloctl` with [args] resolved relative to [workingDir] without exiting the JVM.
      */
-    public fun run(args: List<String>, workingDir: Path = Path.of(".")): CliResult =
+    public fun run(
+        args: List<String>,
+        workingDir: Path = Path.of("."),
+    ): CliResult =
         try {
             if (args.isEmpty() || args.first() in setOf("-h", "--help", "help")) {
                 CliResult(0, usageText())
@@ -41,7 +44,10 @@ public object SloCli {
             CliResult(2, "", "Error [${e.code}]: ${e.message}\n")
         }
 
-    private fun runInit(args: List<String>, workingDir: Path): CliResult {
+    private fun runInit(
+        args: List<String>,
+        workingDir: Path,
+    ): CliResult {
         var service: String? = null
         var sli = SliKind.AVAILABILITY
         var outPath: String? = null
@@ -52,16 +58,22 @@ public object SloCli {
                     service = args.getOrNull(++i)
                         ?: throw UsageException("MISSING_ARG", "--service requires a value")
                 }
+
                 "--sli" -> {
-                    val raw = args.getOrNull(++i)
-                        ?: throw UsageException("MISSING_ARG", "--sli requires a value")
+                    val raw =
+                        args.getOrNull(++i)
+                            ?: throw UsageException("MISSING_ARG", "--sli requires a value")
                     sli = SliKind.fromId(raw)
                 }
+
                 "--out" -> {
                     outPath = args.getOrNull(++i)
                         ?: throw UsageException("MISSING_ARG", "--out requires a value")
                 }
-                else -> throw UsageException("UNKNOWN_FLAG", "Unknown flag for init: $arg")
+
+                else -> {
+                    throw UsageException("UNKNOWN_FLAG", "Unknown flag for init: $arg")
+                }
             }
             i++
         }
@@ -75,17 +87,22 @@ public object SloCli {
         return CliResult(0, yaml)
     }
 
-    private fun runValidate(args: List<String>, workingDir: Path): CliResult {
+    private fun runValidate(
+        args: List<String>,
+        workingDir: Path,
+    ): CliResult {
         var fileArg: String? = null
         var format = OutputFormat.JSON
         var i = 0
         while (i < args.size) {
             when (val arg = args[i]) {
                 "--format" -> {
-                    val raw = args.getOrNull(++i)
-                        ?: throw UsageException("MISSING_ARG", "--format requires json or md")
+                    val raw =
+                        args.getOrNull(++i)
+                            ?: throw UsageException("MISSING_ARG", "--format requires json or md")
                     format = OutputFormat.fromId(raw)
                 }
+
                 else -> {
                     if (arg.startsWith("-")) {
                         throw UsageException("UNKNOWN_FLAG", "Unknown flag for validate: $arg")
@@ -105,17 +122,21 @@ public object SloCli {
         }
         val content = Files.readString(resolved)
         val spec = YamlParser.parseSlo(content)
-        val report = SloValidator.validate(
-            spec = spec,
-            sourceFile = targetArg,
-            baseDir = resolved.parent ?: workingDir,
-        )
+        val report =
+            SloValidator.validate(
+                spec = spec,
+                sourceFile = targetArg,
+                baseDir = resolved.parent ?: workingDir,
+            )
         val rendered = ReportFormatter.format(report, format)
         val exitCode = if (report.valid) 0 else 1
         return CliResult(exitCode, rendered)
     }
 
-    private fun runRules(args: List<String>, workingDir: Path): CliResult {
+    private fun runRules(
+        args: List<String>,
+        workingDir: Path,
+    ): CliResult {
         var fileArg: String? = null
         var outArg: String? = null
         var i = 0
@@ -125,6 +146,7 @@ public object SloCli {
                     outArg = args.getOrNull(++i)
                         ?: throw UsageException("MISSING_ARG", "--out requires a file path")
                 }
+
                 else -> {
                     if (arg.startsWith("-")) {
                         throw UsageException("UNKNOWN_FLAG", "Unknown flag for rules: $arg")
@@ -152,7 +174,10 @@ public object SloCli {
         return CliResult(0, rulesYaml)
     }
 
-    private fun runRunbook(args: List<String>, workingDir: Path): CliResult {
+    private fun runRunbook(
+        args: List<String>,
+        workingDir: Path,
+    ): CliResult {
         var fileArg: String? = null
         var alertId: String? = null
         var outDirArg: String? = null
@@ -163,10 +188,12 @@ public object SloCli {
                     alertId = args.getOrNull(++i)
                         ?: throw UsageException("MISSING_ARG", "--alert requires an alert id")
                 }
+
                 "--out" -> {
                     outDirArg = args.getOrNull(++i)
                         ?: throw UsageException("MISSING_ARG", "--out requires a directory path")
                 }
+
                 else -> {
                     if (arg.startsWith("-")) {
                         throw UsageException("UNKNOWN_FLAG", "Unknown flag for runbook: $arg")

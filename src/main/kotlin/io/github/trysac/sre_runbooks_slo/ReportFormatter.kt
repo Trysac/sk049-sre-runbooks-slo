@@ -7,7 +7,10 @@ public object ReportFormatter {
     /**
      * Renders [report] according to [format].
      */
-    public fun format(report: ValidationReport, format: OutputFormat): String =
+    public fun format(
+        report: ValidationReport,
+        format: OutputFormat,
+    ): String =
         when (format) {
             OutputFormat.JSON -> toJson(report)
             OutputFormat.MD -> toMarkdown(report)
@@ -54,10 +57,18 @@ public object ReportFormatter {
             sb.append("| Rule | Severity | Location | Message |\n")
             sb.append("| --- | --- | --- | --- |\n")
             for (f in report.findings) {
-                sb.append("| `").append(f.ruleId).append("` | ")
-                    .append(f.severity).append(" | `")
-                    .append(f.file).append(":").append(f.line).append("` | ")
-                    .append(f.message.replace("|", "\\|")).append(" |\n")
+                sb
+                    .append("| `")
+                    .append(f.ruleId)
+                    .append("` | ")
+                    .append(f.severity)
+                    .append(" | `")
+                    .append(f.file)
+                    .append(":")
+                    .append(f.line)
+                    .append("` | ")
+                    .append(f.message.replace("|", "\\|"))
+                    .append(" |\n")
             }
         }
         return sb.toString()
