@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added `sloctl` CLI, multi-window Prometheus burn-rate generator, runbook scaffolder, and validation rules `SK049-R01` through `SK049-R08`.
 - Initial project structure from the factory utility template.

@@ -1,4 +1,7 @@
 package io.github.trysac.sre_runbooks_slo
 
-/** The input is empty or holds only whitespace; the message is `input is blank`. */
-public class BlankInputException : IllegalArgumentException("input is blank")
+/**
+ * Thrown when a required text input is empty or contains only whitespace.
+ */
+public class BlankInputException :
+    SloException("BLANK_INPUT", "input is blank")

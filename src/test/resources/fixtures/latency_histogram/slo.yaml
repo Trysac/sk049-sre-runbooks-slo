@@ -1,0 +1,8 @@
+service: search-api
+owner: search-sre
+objective: 0.99
+window: 28d
+runbook_dir: runbooks
+sli:
+  good: 'sum(rate(http_request_duration_seconds_bucket{service="search-api",le="0.25"}[5m]))'
+  total: 'sum(rate(http_request_duration_seconds_count{service="search-api"}[5m]))'

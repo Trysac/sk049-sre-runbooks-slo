@@ -1,0 +1,8 @@
+service: checkout
+owner: payments-sre
+objective: 0.999
+window: 30d
+runbook_dir: runbooks
+sli:
+  good: 'sum(rate(http_requests_total{service="checkout",status!~"5.."}[5m]))'
+  total: 'sum(rate(http_requests_total{service="checkout"}[5m]))'
