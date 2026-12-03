@@ -2,14 +2,20 @@ package io.github.trysac.sre_runbooks_slo
 
 /**
  * Supported SLI kinds for initialization and validation.
+ *
+ * @property id Short identifier for CLI and configuration.
  */
 public enum class SliKind(
     public val id: String,
 ) {
+    /** Availability SLI based on good and total requests. */
     AVAILABILITY("availability"),
+
+    /** Latency SLI based on duration histogram buckets and counts. */
     LATENCY("latency"),
     ;
 
+    /** Factory and parsing helpers for [SliKind]. */
     public companion object {
         /**
          * Parses a [SliKind] from its lowercase string identifier.
@@ -22,14 +28,20 @@ public enum class SliKind(
 
 /**
  * Output format for validation reports.
+ *
+ * @property id Format identifier string.
  */
 public enum class OutputFormat(
     public val id: String,
 ) {
+    /** JSON output format. */
     JSON("json"),
+
+    /** Markdown output format. */
     MD("md"),
     ;
 
+    /** Factory and parsing helpers for [OutputFormat]. */
     public companion object {
         /**
          * Parses an [OutputFormat] from `json` or `md`.
@@ -105,6 +117,11 @@ public data class SloSpec(
      */
     public val errorBudget: Double
         get() = 1.0 - normalizedObjective
+
+    /**
+     * Map of field names to 1-based source line numbers.
+     */
+    public fun getLines(): Map<String, Int> = lines
 }
 
 /**

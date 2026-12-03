@@ -22,6 +22,11 @@ public data class CliResult(
  */
 public object SloCli {
     /**
+     * Prints the CLI usage instructions.
+     */
+    public fun printUsage(): String = usageText()
+
+    /**
      * Runs `sloctl` with [args] resolved relative to [workingDir] without exiting the JVM.
      */
     public fun run(

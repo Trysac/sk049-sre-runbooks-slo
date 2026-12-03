@@ -13,32 +13,33 @@ public object BurnRateGenerator {
      * - 6h / 30m at factor 6.0 (`critical` page)
      * - 3d / 6h at factor 1.0 (`warning` ticket)
      */
-    public val STANDARD_TIERS: List<BurnRateTier> = listOf(
-        BurnRateTier(
-            id = "page-fast",
-            alertSuffix = "HighErrorBurnRateFast",
-            longWindow = "1h",
-            shortWindow = "5m",
-            factor = 14.4,
-            severity = "critical",
-        ),
-        BurnRateTier(
-            id = "page-slow",
-            alertSuffix = "HighErrorBurnRateSlow",
-            longWindow = "6h",
-            shortWindow = "30m",
-            factor = 6.0,
-            severity = "critical",
-        ),
-        BurnRateTier(
-            id = "ticket",
-            alertSuffix = "ErrorBudgetBurnTicket",
-            longWindow = "3d",
-            shortWindow = "6h",
-            factor = 1.0,
-            severity = "warning",
-        ),
-    )
+    public val STANDARD_TIERS: List<BurnRateTier> =
+        listOf(
+            BurnRateTier(
+                id = "page-fast",
+                alertSuffix = "HighErrorBurnRateFast",
+                longWindow = "1h",
+                shortWindow = "5m",
+                factor = 14.4,
+                severity = "critical",
+            ),
+            BurnRateTier(
+                id = "page-slow",
+                alertSuffix = "HighErrorBurnRateSlow",
+                longWindow = "6h",
+                shortWindow = "30m",
+                factor = 6.0,
+                severity = "critical",
+            ),
+            BurnRateTier(
+                id = "ticket",
+                alertSuffix = "ErrorBudgetBurnTicket",
+                longWindow = "3d",
+                shortWindow = "6h",
+                factor = 1.0,
+                severity = "warning",
+            ),
+        )
 
     private val RECORDING_WINDOWS: List<String> = listOf("5m", "30m", "1h", "6h", "3d")
 
@@ -46,7 +47,10 @@ public object BurnRateGenerator {
      * Computes the error-rate threshold for a given [objective] (in (0,1)) and [burnFactor].
      * Formula: `(1 - objective) * burnFactor`.
      */
-    public fun thresholdFor(objective: Double, burnFactor: Double): Double {
+    public fun thresholdFor(
+        objective: Double,
+        burnFactor: Double,
+    ): Double {
         if (objective <= 0.0 || objective >= 1.0) {
             throw SloException("INVALID_OBJECTIVE", "Objective must be in (0, 1), got $objective")
         }
@@ -87,25 +91,26 @@ public object BurnRateGenerator {
             val threshold = formatNumber(budget * tier.factor)
             val longRec = "slo:sli_error:ratio_rate${tier.longWindow}"
             val shortRec = "slo:sli_error:ratio_rate${tier.shortWindow}"
-            val expr = buildString {
-                append(longRec)
-                append("{service=\"")
-                append(spec.service)
-                append("\"} > (")
-                append( formatNumber(tier.factor) )
-                append(" * ")
-                append(formatNumber(budget))
-                append(") and ")
-                append(shortRec)
-                append("{service=\"")
-                append(spec.service)
-                append("\"} > (")
-                append(formatNumber(tier.factor))
-                append(" * ")
-                append(formatNumber(budget))
-                append(") # threshold=")
-                append(threshold)
-            }
+            val expr =
+                buildString {
+                    append(longRec)
+                    append("{service=\"")
+                    append(spec.service)
+                    append("\"} > (")
+                    append(formatNumber(tier.factor))
+                    append(" * ")
+                    append(formatNumber(budget))
+                    append(") and ")
+                    append(shortRec)
+                    append("{service=\"")
+                    append(spec.service)
+                    append("\"} > (")
+                    append(formatNumber(tier.factor))
+                    append(" * ")
+                    append(formatNumber(budget))
+                    append(") # threshold=")
+                    append(threshold)
+                }
             AlertSpec(
                 alert = alertName,
                 expr = expr,
@@ -126,10 +131,21 @@ public object BurnRateGenerator {
         sb.append("  - name: ").append(spec.service).append("-slo-recording\n")
         sb.append("    rules:\n")
         for (win in RECORDING_WINDOWS) {
-            val goodExpr = spec.sli.good.replace("$window", win).replace("[5m]", "[$win]")
-            val totalExpr = spec.sli.total.replace("$window", win).replace("[5m]", "[$win]")
+            val goodExpr =
+                spec.sli.good
+                    .replace("\$window", win)
+                    .replace("[5m]", "[$win]")
+            val totalExpr =
+                spec.sli.total
+                    .replace("\$window", win)
+                    .replace("[5m]", "[$win]")
             sb.append("      - record: slo:sli_error:ratio_rate").append(win).append("\n")
-            sb.append("        expr: 1 - (").append(goodExpr).append(") / (").append(totalExpr).append(")\n")
+            sb
+                .append("        expr: 1 - (")
+                .append(goodExpr)
+                .append(") / (")
+                .append(totalExpr)
+                .append(")\n")
             sb.append("        labels:\n")
             sb.append("          service: ").append(spec.service).append("\n")
             sb.append("          window: ").append(win).append("\n")
@@ -144,14 +160,27 @@ public object BurnRateGenerator {
             val runbookPath = "${spec.runbookDir.trimEnd('/')}/$alertName.md"
             sb.append("      - alert: ").append(alertName).append("\n")
             sb.append("        expr: >\n")
-            sb.append("          (")
-                .append("slo:sli_error:ratio_rate").append(tier.longWindow)
-                .append("{service=\"").append(spec.service).append("\"} > (")
-                .append(factorStr).append(" * ").append(budgetStr).append(")")
+            sb
+                .append("          (")
+                .append("slo:sli_error:ratio_rate")
+                .append(tier.longWindow)
+                .append("{service=\"")
+                .append(spec.service)
+                .append("\"} > (")
+                .append(factorStr)
+                .append(" * ")
+                .append(budgetStr)
+                .append(")")
                 .append(" and ")
-                .append("slo:sli_error:ratio_rate").append(tier.shortWindow)
-                .append("{service=\"").append(spec.service).append("\"} > (")
-                .append(factorStr).append(" * ").append(budgetStr).append(")")
+                .append("slo:sli_error:ratio_rate")
+                .append(tier.shortWindow)
+                .append("{service=\"")
+                .append(spec.service)
+                .append("\"} > (")
+                .append(factorStr)
+                .append(" * ")
+                .append(budgetStr)
+                .append(")")
                 .append(")\n")
             sb.append("        for: 2m\n")
             sb.append("        labels:\n")
@@ -161,7 +190,8 @@ public object BurnRateGenerator {
             sb.append("          threshold: \"").append(thresholdStr).append("\"\n")
             sb.append("          owner: ").append(spec.owner).append("\n")
             sb.append("        annotations:\n")
-            sb.append("          summary: \"")
+            sb
+                .append("          summary: \"")
                 .append(spec.service)
                 .append(" burn rate ")
                 .append(factorStr)
@@ -178,16 +208,34 @@ public object BurnRateGenerator {
     /**
      * Generates a complete incident runbook in Markdown containing all six mandatory sections.
      */
-    public fun generateRunbook(spec: SloSpec, alertId: String): String {
+    public fun generateRunbook(
+        spec: SloSpec,
+        alertId: String,
+    ): String {
         val sb = StringBuilder()
         sb.append("# Runbook: ").append(alertId).append("\n\n")
         sb.append("- **Service**: `").append(spec.service).append("`\n")
         sb.append("- **Owner**: `").append(spec.owner).append("`\n")
-        sb.append("- **SLO Objective**: `").append(formatNumber(spec.normalizedObjective)).append("` over `").append(spec.window).append("`\n\n")
+        sb
+            .append("- **SLO Objective**: `")
+            .append(formatNumber(spec.normalizedObjective))
+            .append("` over `")
+            .append(spec.window)
+            .append("`\n\n")
         sb.append("## Symptom\n\n")
-        sb.append("The multi-window error budget burn-rate alert `").append(alertId).append("` is firing for service `").append(spec.service).append("`.\n\n")
+        sb
+            .append("The multi-window error budget burn-rate alert `")
+            .append(alertId)
+            .append("` is firing for service `")
+            .append(spec.service)
+            .append("`.\n\n")
         sb.append("## Impact\n\n")
-        sb.append("Users of `").append(spec.service).append("` are experiencing elevated errors or latency degradation that threatens the ").append(spec.window).append(" error budget.\n\n")
+        sb
+            .append("Users of `")
+            .append(spec.service)
+            .append("` are experiencing elevated errors or latency degradation that threatens the ")
+            .append(spec.window)
+            .append(" error budget.\n\n")
         sb.append("## Diagnosis\n\n")
         sb.append("1. Inspect recent deployments and configuration changes for `").append(spec.service).append("`.\n")
         sb.append("2. Check the SLI queries:\n")
@@ -195,34 +243,47 @@ public object BurnRateGenerator {
         sb.append("   - Total: `").append(spec.sli.total).append("`\n")
         sb.append("3. Verify upstream dependencies and resource saturation.\n\n")
         sb.append("## Mitigation\n\n")
-        sb.append("1. If correlated with a recent rollout, roll back `").append(spec.service).append("` to the previous known-good version.\n")
+        sb
+            .append("1. If correlated with a recent rollout, roll back `")
+            .append(spec.service)
+            .append("` to the previous known-good version.\n")
         sb.append("2. If caused by dependency failure, enable circuit breakers or degraded fallback mode.\n")
         sb.append("3. If caused by traffic spike or saturation, scale out replicas and apply rate limiting.\n\n")
         sb.append("## Escalation\n\n")
         sb.append("1. Page the primary on-call for `").append(spec.owner).append("`.\n")
-        sb.append("2. If unmitigated after 15 minutes, escalate to the incident commander and adjacent service owners.\n\n")
+        sb.append("2. If unmitigated after 15 minutes, escalate to incident commander and adjacent owners.\n\n")
         sb.append("## Verification\n\n")
         sb.append("1. Confirm the short-window (5m / 30m) burn rate drops below `1.0`.\n")
-        sb.append("2. Confirm `").append(alertId).append("` resolves cleanly and record timeline notes for the blameless postmortem.\n")
+        sb
+            .append("2. Confirm `")
+            .append(alertId)
+            .append("` resolves cleanly and record timeline notes for the blameless postmortem.\n")
         return sb.toString()
     }
 
     /**
      * Generates a starter `slo.yaml` file for `sloctl init`.
      */
-    public fun generateInitSlo(service: String, kind: SliKind): String {
+    public fun generateInitSlo(
+        service: String,
+        kind: SliKind,
+    ): String {
         val cleanService = service.trim()
         if (cleanService.isEmpty()) {
             throw UsageException("EMPTY_SERVICE", "Service name must not be blank")
         }
-        val (good, total) = when (kind) {
-            SliKind.AVAILABILITY ->
-                "sum(rate(http_requests_total{service=\"$cleanService\",status!~\"5..\""}[5m]))" to
-                    "sum(rate(http_requests_total{service=\"$cleanService\"}[5m]))"
-            SliKind.LATENCY ->
-                "sum(rate(http_request_duration_seconds_bucket{service=\"$cleanService\",le=\"0.25\"}[5m]))" to
-                    "sum(rate(http_request_duration_seconds_count{service=\"$cleanService\"}[5m]))"
-        }
+        val (good, total) =
+            when (kind) {
+                SliKind.AVAILABILITY -> {
+                    "sum(rate(http_requests_total{service=\"$cleanService\",status!~\"5..\"}[5m]))" to
+                        "sum(rate(http_requests_total{service=\"$cleanService\"}[5m]))"
+                }
+
+                SliKind.LATENCY -> {
+                    "sum(rate(http_request_duration_seconds_bucket{service=\"$cleanService\",le=\"0.25\"}[5m]))" to
+                        "sum(rate(http_request_duration_seconds_count{service=\"$cleanService\"}[5m]))"
+                }
+            }
         return buildString {
             append("service: ").append(cleanService).append("\n")
             append("owner: sre-team\n")

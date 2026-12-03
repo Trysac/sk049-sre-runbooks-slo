@@ -9,14 +9,15 @@ import java.nio.file.Path
 public object SloValidator {
     private val SUPPORTED_WINDOWS: Set<String> = setOf("7d", "14d", "28d", "30d", "90d")
 
-    private val REQUIRED_SECTIONS: List<Pair<String, Regex>> = listOf(
-        "symptom" to Regex("(?im)^#+\\s*(symptom|symptoms|sintoma|s\u00edntoma)\\b"),
-        "impact" to Regex("(?im)^#+\\s*(impact|impacto)\\b"),
-        "diagnosis" to Regex("(?im)^#+\\s*(diagnosis|diagnostic|diagnostico|diagn\u00f3stico)\\b"),
-        "mitigation" to Regex("(?im)^#+\\s*(mitigation|mitigacion|mitigaci\u00f3n)\\b"),
-        "escalation" to Regex("(?im)^#+\\s*(escalation|escalamiento)\\b"),
-        "verification" to Regex("(?im)^#+\\s*(verification|verificacion|verificaci\u00f3n)\\b"),
-    )
+    private val REQUIRED_SECTIONS: List<Pair<String, Regex>> =
+        listOf(
+            "symptom" to Regex("(?im)^#+\\s*(symptom|symptoms|sintoma|s\u00edntoma)\\b"),
+            "impact" to Regex("(?im)^#+\\s*(impact|impacto)\\b"),
+            "diagnosis" to Regex("(?im)^#+\\s*(diagnosis|diagnostic|diagnostico|diagn\u00f3stico)\\b"),
+            "mitigation" to Regex("(?im)^#+\\s*(mitigation|mitigacion|mitigaci\u00f3n)\\b"),
+            "escalation" to Regex("(?im)^#+\\s*(escalation|escalamiento)\\b"),
+            "verification" to Regex("(?im)^#+\\s*(verification|verificacion|verificaci\u00f3n)\\b"),
+        )
 
     /**
      * Validates [spec] where relative runbook paths are resolved against [baseDir].
@@ -46,12 +47,13 @@ public object SloValidator {
             checkR04AndR07Runbook(alert, sourceFile, baseDir, runbookLookup, findings)
         }
 
-        val sorted = findings.sortedWith(
-            compareBy<Finding> { it.file }
-                .thenBy { it.line }
-                .thenBy { it.ruleId }
-                .thenBy { it.message },
-        )
+        val sorted =
+            findings.sortedWith(
+                compareBy<Finding> { it.file }
+                    .thenBy { it.line }
+                    .thenBy { it.ruleId }
+                    .thenBy { it.message },
+            )
         return ValidationReport(
             service = spec.service,
             valid = sorted.isEmpty(),
@@ -124,7 +126,13 @@ public object SloValidator {
     ) {
         val line = spec.lines["owner"] ?: 1
         val normalized = spec.owner.trim().lowercase()
-        if (normalized.isEmpty() || normalized == "tbd" || normalized == "todo" || normalized == "unassigned" || normalized == "none") {
+        val isInvalidOwner =
+            normalized.isEmpty() ||
+                normalized == "tbd" ||
+                normalized == "todo" ||
+                normalized == "unassigned" ||
+                normalized == "none"
+        if (isInvalidOwner) {
             findings.add(
                 Finding(
                     ruleId = "SK049-R08",
@@ -144,8 +152,9 @@ public object SloValidator {
     ) {
         val expr = alert.expr.trim()
         if (expr.isEmpty()) return
-        val hasMultiWindow = expr.contains(" and ", ignoreCase = true) &&
-            (expr.contains("ratio_rate") || expr.contains("burn"))
+        val hasMultiWindow =
+            expr.contains(" and ", ignoreCase = true) &&
+                (expr.contains("ratio_rate") || expr.contains("burn"))
         if (!hasMultiWindow) {
             findings.add(
                 Finding(
@@ -153,7 +162,11 @@ public object SloValidator {
                     severity = "error",
                     file = sourceFile,
                     line = alert.line,
-                    message = "Alert '${alert.alert}' uses a single static threshold instead of a multi-window burn-rate expression.",
+                    message =
+                        buildString {
+                            append("Alert '").append(alert.alert)
+                            append("' uses a static threshold instead of a multi-window burn-rate expression.")
+                        },
                 ),
             )
         }
@@ -164,12 +177,13 @@ public object SloValidator {
         sourceFile: String,
         findings: MutableList<Finding>,
     ) {
-        val isFastOrSlowPage = alert.alert.contains("Fast", ignoreCase = true) ||
-            alert.alert.contains("Slow", ignoreCase = true) ||
-            alert.alert.contains("Page", ignoreCase = true) ||
-            alert.expr.contains("14.4") ||
-            alert.expr.contains("ratio_rate1h") ||
-            alert.expr.contains("ratio_rate6h")
+        val isFastOrSlowPage =
+            alert.alert.contains("Fast", ignoreCase = true) ||
+                alert.alert.contains("Slow", ignoreCase = true) ||
+                alert.alert.contains("Page", ignoreCase = true) ||
+                alert.expr.contains("14.4") ||
+                alert.expr.contains("ratio_rate1h") ||
+                alert.expr.contains("ratio_rate6h")
         if (isFastOrSlowPage && alert.severity.lowercase() !in setOf("critical", "page")) {
             findings.add(
                 Finding(
@@ -177,7 +191,11 @@ public object SloValidator {
                     severity = "error",
                     file = sourceFile,
                     line = alert.line,
-                    message = "Page-level burn-rate alert '${alert.alert}' has severity '${alert.severity}' instead of 'critical'.",
+                    message =
+                        buildString {
+                            append("Page-level burn-rate alert '").append(alert.alert)
+                            append("' has severity '").append(alert.severity).append("' (want 'critical').")
+                        },
                 ),
             )
         }
@@ -203,14 +221,21 @@ public object SloValidator {
             )
             return
         }
-        val content: String? = when {
-            runbookLookup != null -> runbookLookup(rbPath)
-            baseDir != null -> {
-                val resolved = baseDir.resolve(rbPath).normalize()
-                if (Files.isRegularFile(resolved)) Files.readString(resolved) else null
+        val content: String? =
+            when {
+                runbookLookup != null -> {
+                    runbookLookup(rbPath)
+                }
+
+                baseDir != null -> {
+                    val resolved = baseDir.resolve(rbPath).normalize()
+                    if (Files.isRegularFile(resolved)) Files.readString(resolved) else null
+                }
+
+                else -> {
+                    null
+                }
             }
-            else -> null
-        }
         if (runbookLookup != null || baseDir != null) {
             if (content == null) {
                 findings.add(
@@ -223,9 +248,10 @@ public object SloValidator {
                     ),
                 )
             } else {
-                val missing = REQUIRED_SECTIONS
-                    .filter { (_, regex) -> !regex.containsMatchIn(content) }
-                    .map { it.first }
+                val missing =
+                    REQUIRED_SECTIONS
+                        .filter { (_, regex) -> !regex.containsMatchIn(content) }
+                        .map { it.first }
                 if (missing.isNotEmpty()) {
                     findings.add(
                         Finding(
