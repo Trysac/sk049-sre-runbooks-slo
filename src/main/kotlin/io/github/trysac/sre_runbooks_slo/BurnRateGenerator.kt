@@ -125,84 +125,93 @@ public object BurnRateGenerator {
      * Generates a Prometheus `rules.yaml` file with recording rules and multi-window burn-rate alerts.
      */
     public fun generatePrometheusRules(spec: SloSpec): String {
-        val budgetStr = formatNumber(1.0 - spec.normalizedObjective)
         val sb = StringBuilder()
         sb.append("groups:\n")
         sb.append("  - name: ").append(spec.service).append("-slo-recording\n")
         sb.append("    rules:\n")
         for (win in RECORDING_WINDOWS) {
-            val goodExpr =
-                spec.sli.good
-                    .replace("\$window", win)
-                    .replace("[5m]", "[$win]")
-            val totalExpr =
-                spec.sli.total
-                    .replace("\$window", win)
-                    .replace("[5m]", "[$win]")
-            sb.append("      - record: slo:sli_error:ratio_rate").append(win).append("\n")
-            sb
-                .append("        expr: 1 - (")
-                .append(goodExpr)
-                .append(") / (")
-                .append(totalExpr)
-                .append(")\n")
-            sb.append("        labels:\n")
-            sb.append("          service: ").append(spec.service).append("\n")
-            sb.append("          window: ").append(win).append("\n")
+            appendRecordingRule(sb, spec, win)
         }
         sb.append("  - name: ").append(spec.service).append("-slo-alerts\n")
         sb.append("    rules:\n")
         val prefix = toPascalCase(spec.service)
         for (tier in STANDARD_TIERS) {
-            val alertName = "$prefix${tier.alertSuffix}"
-            val factorStr = formatNumber(tier.factor)
-            val thresholdStr = formatNumber((1.0 - spec.normalizedObjective) * tier.factor)
-            val runbookPath = "${spec.runbookDir.trimEnd('/')}/$alertName.md"
-            sb.append("      - alert: ").append(alertName).append("\n")
-            sb.append("        expr: >\n")
-            sb
-                .append("          (")
-                .append("slo:sli_error:ratio_rate")
-                .append(tier.longWindow)
-                .append("{service=\"")
-                .append(spec.service)
-                .append("\"} > (")
-                .append(factorStr)
-                .append(" * ")
-                .append(budgetStr)
-                .append(")")
-                .append(" and ")
-                .append("slo:sli_error:ratio_rate")
-                .append(tier.shortWindow)
-                .append("{service=\"")
-                .append(spec.service)
-                .append("\"} > (")
-                .append(factorStr)
-                .append(" * ")
-                .append(budgetStr)
-                .append(")")
-                .append(")\n")
-            sb.append("        for: 2m\n")
-            sb.append("        labels:\n")
-            sb.append("          service: ").append(spec.service).append("\n")
-            sb.append("          severity: ").append(tier.severity).append("\n")
-            sb.append("          burn_factor: \"").append(factorStr).append("\"\n")
-            sb.append("          threshold: \"").append(thresholdStr).append("\"\n")
-            sb.append("          owner: ").append(spec.owner).append("\n")
-            sb.append("        annotations:\n")
-            sb
-                .append("          summary: \"")
-                .append(spec.service)
-                .append(" burn rate ")
-                .append(factorStr)
-                .append("x over ")
-                .append(tier.longWindow)
-                .append("/")
-                .append(tier.shortWindow)
-                .append("\"\n")
-            sb.append("          runbook_url: \"").append(runbookPath).append("\"\n")
+            appendAlertRule(sb, spec, tier, "$prefix${tier.alertSuffix}")
         }
         return sb.toString()
+    }
+
+    private fun appendRecordingRule(
+        sb: StringBuilder,
+        spec: SloSpec,
+        win: String,
+    ) {
+        val goodExpr =
+            spec.sli.good
+                .replace("\$window", win)
+                .replace("[5m]", "[$win]")
+        val totalExpr =
+            spec.sli.total
+                .replace("\$window", win)
+                .replace("[5m]", "[$win]")
+        sb.append("      - record: slo:sli_error:ratio_rate").append(win).append("\n")
+        sb
+            .append("        expr: 1 - (")
+            .append(goodExpr)
+            .append(") / (")
+            .append(totalExpr)
+            .append(")\n")
+        sb.append("        labels:\n")
+        sb.append("          service: ").append(spec.service).append("\n")
+        sb.append("          window: ").append(win).append("\n")
+    }
+
+    private fun appendAlertRule(
+        sb: StringBuilder,
+        spec: SloSpec,
+        tier: BurnRateTier,
+        alertName: String,
+    ) {
+        val budgetStr = formatNumber(1.0 - spec.normalizedObjective)
+        val factorStr = formatNumber(tier.factor)
+        val thresholdStr = formatNumber((1.0 - spec.normalizedObjective) * tier.factor)
+        val runbookPath = "${spec.runbookDir.trimEnd('/')}/$alertName.md"
+        val condition = " > ($factorStr * $budgetStr)"
+        sb.append("      - alert: ").append(alertName).append("\n")
+        sb.append("        expr: >\n")
+        sb.append("          (slo:sli_error:ratio_rate").append(tier.longWindow)
+        sb
+            .append("{service=\"")
+            .append(spec.service)
+            .append("\"}")
+            .append(condition)
+        sb.append(" and slo:sli_error:ratio_rate").append(tier.shortWindow)
+        sb
+            .append("{service=\"")
+            .append(spec.service)
+            .append("\"}")
+            .append(condition)
+            .append(")\n")
+        sb.append("        for: 2m\n")
+        sb.append("        labels:\n")
+        sb.append("          service: ").append(spec.service).append("\n")
+        sb.append("          severity: ").append(tier.severity).append("\n")
+        sb.append("          burn_factor: \"").append(factorStr).append("\"\n")
+        sb.append("          threshold: \"").append(thresholdStr).append("\"\n")
+        sb.append("          owner: ").append(spec.owner).append("\n")
+        sb.append("        annotations:\n")
+        sb
+            .append("          summary: \"")
+            .append(spec.service)
+            .append(" burn rate ")
+            .append(factorStr)
+        sb
+            .append("x over ")
+            .append(tier.longWindow)
+            .append("/")
+            .append(tier.shortWindow)
+            .append("\"\n")
+        sb.append("          runbook_url: \"").append(runbookPath).append("\"\n")
     }
 
     /**
@@ -270,7 +279,7 @@ public object BurnRateGenerator {
     ): String {
         val cleanService = service.trim()
         if (cleanService.isEmpty()) {
-            throw UsageException("EMPTY_SERVICE", "Service name must not be blank")
+            usageError("EMPTY_SERVICE", "Service name must not be blank")
         }
         val (good, total) =
             when (kind) {

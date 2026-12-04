@@ -9,6 +9,7 @@ public open class SloException(
     public val code: String,
     message: String,
 ) : IllegalArgumentException(sanitizeMessage(message)) {
+    /** Message sanitization helpers. */
     public companion object {
         private const val MAX_MESSAGE_LEN: Int = 200
 
@@ -24,3 +25,9 @@ public class UsageException(
     code: String,
     message: String,
 ) : SloException(code, message)
+
+/** Throws a [UsageException] with [code] and [message]. */
+internal fun usageError(
+    code: String,
+    message: String,
+): Nothing = throw UsageException(code, message)

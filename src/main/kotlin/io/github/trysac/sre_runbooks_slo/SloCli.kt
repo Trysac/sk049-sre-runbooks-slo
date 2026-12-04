@@ -61,28 +61,28 @@ public object SloCli {
             when (val arg = args[i]) {
                 "--service" -> {
                     service = args.getOrNull(++i)
-                        ?: throw UsageException("MISSING_ARG", "--service requires a value")
+                        ?: usageError("MISSING_ARG", "--service requires a value")
                 }
 
                 "--sli" -> {
                     val raw =
                         args.getOrNull(++i)
-                            ?: throw UsageException("MISSING_ARG", "--sli requires a value")
+                            ?: usageError("MISSING_ARG", "--sli requires a value")
                     sli = SliKind.fromId(raw)
                 }
 
                 "--out" -> {
                     outPath = args.getOrNull(++i)
-                        ?: throw UsageException("MISSING_ARG", "--out requires a value")
+                        ?: usageError("MISSING_ARG", "--out requires a value")
                 }
 
                 else -> {
-                    throw UsageException("UNKNOWN_FLAG", "Unknown flag for init: $arg")
+                    usageError("UNKNOWN_FLAG", "Unknown flag for init: $arg")
                 }
             }
             i++
         }
-        val svc = service ?: throw UsageException("MISSING_SERVICE", "--service <name> is required")
+        val svc = service ?: usageError("MISSING_SERVICE", "--service <name> is required")
         val yaml = BurnRateGenerator.generateInitSlo(svc, sli)
         if (outPath != null) {
             val target = workingDir.resolve(outPath)
@@ -104,26 +104,26 @@ public object SloCli {
                 "--format" -> {
                     val raw =
                         args.getOrNull(++i)
-                            ?: throw UsageException("MISSING_ARG", "--format requires json or md")
+                            ?: usageError("MISSING_ARG", "--format requires json or md")
                     format = OutputFormat.fromId(raw)
                 }
 
                 else -> {
                     if (arg.startsWith("-")) {
-                        throw UsageException("UNKNOWN_FLAG", "Unknown flag for validate: $arg")
+                        usageError("UNKNOWN_FLAG", "Unknown flag for validate: $arg")
                     }
                     if (fileArg != null) {
-                        throw UsageException("EXTRA_ARG", "Unexpected extra argument: $arg")
+                        usageError("EXTRA_ARG", "Unexpected extra argument: $arg")
                     }
                     fileArg = arg
                 }
             }
             i++
         }
-        val targetArg = fileArg ?: throw UsageException("MISSING_FILE", "validate requires <slo.yaml>")
+        val targetArg = fileArg ?: usageError("MISSING_FILE", "validate requires <slo.yaml>")
         val resolved = workingDir.resolve(targetArg)
         if (!Files.isRegularFile(resolved)) {
-            throw UsageException("FILE_NOT_FOUND", "File not found: $targetArg")
+            usageError("FILE_NOT_FOUND", "File not found: $targetArg")
         }
         val content = Files.readString(resolved)
         val spec = YamlParser.parseSlo(content)
@@ -149,26 +149,26 @@ public object SloCli {
             when (val arg = args[i]) {
                 "--out" -> {
                     outArg = args.getOrNull(++i)
-                        ?: throw UsageException("MISSING_ARG", "--out requires a file path")
+                        ?: usageError("MISSING_ARG", "--out requires a file path")
                 }
 
                 else -> {
                     if (arg.startsWith("-")) {
-                        throw UsageException("UNKNOWN_FLAG", "Unknown flag for rules: $arg")
+                        usageError("UNKNOWN_FLAG", "Unknown flag for rules: $arg")
                     }
                     fileArg = arg
                 }
             }
             i++
         }
-        val targetArg = fileArg ?: throw UsageException("MISSING_FILE", "rules requires <slo.yaml>")
+        val targetArg = fileArg ?: usageError("MISSING_FILE", "rules requires <slo.yaml>")
         val resolved = workingDir.resolve(targetArg)
         if (!Files.isRegularFile(resolved)) {
-            throw UsageException("FILE_NOT_FOUND", "File not found: $targetArg")
+            usageError("FILE_NOT_FOUND", "File not found: $targetArg")
         }
         val spec = YamlParser.parseSlo(Files.readString(resolved))
         if (spec.objective <= 0.0 || spec.objective >= 1.0) {
-            throw UsageException("INVALID_OBJECTIVE", "Objective must be in (0, 1) to generate rules")
+            usageError("INVALID_OBJECTIVE", "Objective must be in (0, 1) to generate rules")
         }
         val rulesYaml = BurnRateGenerator.generatePrometheusRules(spec)
         if (outArg != null) {
@@ -191,28 +191,28 @@ public object SloCli {
             when (val arg = args[i]) {
                 "--alert" -> {
                     alertId = args.getOrNull(++i)
-                        ?: throw UsageException("MISSING_ARG", "--alert requires an alert id")
+                        ?: usageError("MISSING_ARG", "--alert requires an alert id")
                 }
 
                 "--out" -> {
                     outDirArg = args.getOrNull(++i)
-                        ?: throw UsageException("MISSING_ARG", "--out requires a directory path")
+                        ?: usageError("MISSING_ARG", "--out requires a directory path")
                 }
 
                 else -> {
                     if (arg.startsWith("-")) {
-                        throw UsageException("UNKNOWN_FLAG", "Unknown flag for runbook: $arg")
+                        usageError("UNKNOWN_FLAG", "Unknown flag for runbook: $arg")
                     }
                     fileArg = arg
                 }
             }
             i++
         }
-        val targetArg = fileArg ?: throw UsageException("MISSING_FILE", "runbook requires <slo.yaml>")
-        val targetAlert = alertId ?: throw UsageException("MISSING_ALERT", "--alert <id> is required")
+        val targetArg = fileArg ?: usageError("MISSING_FILE", "runbook requires <slo.yaml>")
+        val targetAlert = alertId ?: usageError("MISSING_ALERT", "--alert <id> is required")
         val resolved = workingDir.resolve(targetArg)
         if (!Files.isRegularFile(resolved)) {
-            throw UsageException("FILE_NOT_FOUND", "File not found: $targetArg")
+            usageError("FILE_NOT_FOUND", "File not found: $targetArg")
         }
         val spec = YamlParser.parseSlo(Files.readString(resolved))
         val markdown = BurnRateGenerator.generateRunbook(spec, targetAlert)

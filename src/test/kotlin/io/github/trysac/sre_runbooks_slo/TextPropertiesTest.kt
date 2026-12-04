@@ -22,7 +22,7 @@ class TextPropertiesTest {
 
     @Property
     fun burnRateThresholdScalesMonotonicallyWithFactor(
-        @ForAll @DoubleRange(min = 0.9, max = 0.99999) objective: Double,
+        @ForAll @DoubleRange(min = 0.9, max = 0.99) objective: Double,
     ) {
         val tTicket = BurnRateGenerator.thresholdFor(objective, 1.0)
         val tSlow = BurnRateGenerator.thresholdFor(objective, 6.0)

@@ -22,7 +22,7 @@ public enum class SliKind(
          */
         public fun fromId(value: String): SliKind =
             entries.firstOrNull { it.id == value.trim().lowercase() }
-                ?: throw UsageException("INVALID_SLI_KIND", "Unsupported SLI kind: $value")
+                ?: usageError("INVALID_SLI_KIND", "Unsupported SLI kind: $value")
     }
 }
 
@@ -48,7 +48,7 @@ public enum class OutputFormat(
          */
         public fun fromId(value: String): OutputFormat =
             entries.firstOrNull { it.id == value.trim().lowercase() }
-                ?: throw UsageException("INVALID_FORMAT", "Unsupported format: $value (expected json or md)")
+                ?: usageError("INVALID_FORMAT", "Unsupported format: $value (expected json or md)")
     }
 }
 
@@ -84,6 +84,8 @@ public data class AlertSpec(
     public val line: Int = 1,
 )
 
+private const val PERCENT_SCALE: Double = 100.0
+
 /**
  * Parsed SLO specification from `slo.yaml`.
  *
@@ -110,18 +112,13 @@ public data class SloSpec(
      * Normalized objective in the open interval (0, 1) when specified as either ratio or percentage.
      */
     public val normalizedObjective: Double
-        get() = if (objective > 1.0 && objective < 100.0) objective / 100.0 else objective
+        get() = if (objective > 1.0 && objective < PERCENT_SCALE) objective / PERCENT_SCALE else objective
 
     /**
      * Error budget ratio `1 - objective`.
      */
     public val errorBudget: Double
         get() = 1.0 - normalizedObjective
-
-    /**
-     * Map of field names to 1-based source line numbers.
-     */
-    public fun getLines(): Map<String, Int> = lines
 }
 
 /**

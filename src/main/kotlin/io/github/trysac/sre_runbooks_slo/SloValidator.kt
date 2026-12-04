@@ -9,6 +9,9 @@ import java.nio.file.Path
 public object SloValidator {
     private val SUPPORTED_WINDOWS: Set<String> = setOf("7d", "14d", "28d", "30d", "90d")
 
+    private val LONG_WINDOW_REGEX: Regex = Regex("^\\(?\\s*slo:sli_error:ratio_rate(\\w+)")
+    private val PAGE_LONG_WINDOWS: Set<String> = setOf("1h", "6h")
+
     private val REQUIRED_SECTIONS: List<Pair<String, Regex>> =
         listOf(
             "symptom" to Regex("(?im)^#+\\s*(symptom|symptoms|sintoma|s\u00edntoma)\\b"),
@@ -182,8 +185,7 @@ public object SloValidator {
                 alert.alert.contains("Slow", ignoreCase = true) ||
                 alert.alert.contains("Page", ignoreCase = true) ||
                 alert.expr.contains("14.4") ||
-                alert.expr.contains("ratio_rate1h") ||
-                alert.expr.contains("ratio_rate6h")
+                LONG_WINDOW_REGEX.find(alert.expr)?.groupValues?.get(1) in PAGE_LONG_WINDOWS
         if (isFastOrSlowPage && alert.severity.lowercase() !in setOf("critical", "page")) {
             findings.add(
                 Finding(
