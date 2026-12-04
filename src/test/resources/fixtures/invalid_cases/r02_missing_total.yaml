@@ -1,0 +1,6 @@
+service: checkout
+owner: payments-sre
+objective: 0.999
+window: 30d
+sli:
+  good: 'sum(rate(http_requests_total{service="checkout",status!~"5.."}[5m]))'

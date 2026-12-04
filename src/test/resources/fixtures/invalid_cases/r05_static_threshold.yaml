@@ -1,0 +1,12 @@
+service: checkout
+owner: payments-sre
+objective: 0.999
+window: 30d
+sli:
+  good: 'sum(rate(http_requests_total{service="checkout",status!~"5.."}[5m]))'
+  total: 'sum(rate(http_requests_total{service="checkout"}[5m]))'
+alerts:
+  - alert: CheckoutStaticErrorAlert
+    expr: 'http_errors_total > 50'
+    severity: warning
+    runbook: 'runbooks/CheckoutHighErrorBurnRateFast.md'

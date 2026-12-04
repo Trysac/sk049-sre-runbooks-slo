@@ -1,48 +1,45 @@
 # sre-runbooks-slo
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/sk049-sre-runbooks-slo/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/sk049-sre-runbooks-slo/actions/workflows/ci.yml)
-
-Write incident runbooks and define SLOs; generate Prometheus multi-window burn-rate alert and recording rules from a YAML SLO, with runbook links and validation. File-only, no metrics access
-
-## Problem
-
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
+Write incident runbooks and define SLOs; generate Prometheus multi-window burn-rate alert and recording rules from a YAML SLO, with runbook links and validation. File-only, no metrics access.
 
 ## Install
 
-Maven coordinates `io.github.trysac:sre-runbooks-slo`. Until it is published to Maven Central, build
-it from a release tag through JitPack (`https://jitpack.io`), then
-declare in `build.gradle.kts`:
+Build and test the Kotlin CLI and library with the Gradle wrapper:
 
-```kotlin
-dependencies {
-    implementation("io.github.trysac:sre-runbooks-slo:0.1.0")
-}
+```bash
+./gradlew test
 ```
 
-Requires Java 21 or newer. No dependencies outside the Kotlin standard library.
+The Lite agent skill in `skill/sre-runbooks-slo/` requires only POSIX `sh` and `awk` and works without building the CLI.
 
 ## Usage
 
+Validate an `slo.yaml` specification and generate multi-window burn-rate rules:
+
 ```kotlin
-import io.github.trysac.sre_runbooks_slo.Text
+import io.github.trysac.sre_runbooks_slo.SloCli
+import java.nio.file.Path
 
-// normalize trims surrounding whitespace and lower-cases the text.
-val name = Text.normalize("  Hello World ") // "hello world"
-
-// Blank input is rejected explicitly instead of returning an empty string.
-Text.normalize("   ") // throws BlankInputException ("input is blank")
+val init = SloCli.run(listOf("init", "--service", "checkout", "--sli", "availability"))
+val rules = SloCli.run(listOf("rules", "slo.yaml"), Path.of("src/test/resources/fixtures/valid_999"))
+val report = SloCli.run(listOf("validate", "slo.yaml", "--format", "json"), Path.of("src/test/resources/fixtures/valid_999"))
+println(report.stdout)
 ```
 
-## Documentation
+Example output:
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+```json
+{
+  "service": "checkout",
+  "valid": true,
+  "findings": []
+}
+```
 
-## License
+## Exit codes
 
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+| Code | Meaning |
+| --- | --- |
+| `0` | Validation passed with no findings, or generation succeeded. |
+| `1` | One or more validation findings (`SK049-R01` .. `SK049-R08`) were detected. |
+| `2` | Usage error, missing file, or malformed YAML input. |
