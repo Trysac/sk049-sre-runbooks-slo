@@ -1,6 +1,8 @@
 ---
 name: sre-runbooks-slo
 description: "Write incident runbooks and define SLOs; generate Prometheus multi-window burn-rate alert and recording rules from a YAML SLO, with runbook links and validation. File-only, no metrics access."
+metadata:
+  version: "1.0.0"
 ---
 
 # SRE Runbooks & Multi-Window Burn-Rate SLOs (Lite)
@@ -11,6 +13,14 @@ description: "Write incident runbooks and define SLOs; generate Prometheus multi
 - Define an availability or latency SLO (e.g., 99.9% over 30 days) in `slo.yaml`.
 - Generate or check Prometheus multi-window burn-rate recording and alert rules.
 - Validate `slo.yaml` and runbook sections offline without building the CLI.
+
+## When NOT to use
+
+- LLM-specific incidents (hallucination, cost spike, stuck agent): use llm-incident-runbook.
+- Backup and restore procedures: use backup-dr-restore-runbook.
+- Monitoring stacks other than Prometheus: the generated rules are Prometheus burn-rate rules.
+- Choosing SLO targets from live data: the skill has no metrics access; bring the numbers.
+- Delivery performance metrics (lead time, deploy frequency): use dora-delivery-metrics-review.
 
 ## Agent flow
 
